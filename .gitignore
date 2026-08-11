@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+myenv/
+practice/pratice/
+*.egg-info/
+.pytest_cache/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Node (frontend/)
+frontend/node_modules/
+frontend/build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
