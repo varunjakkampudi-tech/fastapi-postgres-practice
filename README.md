@@ -1,6 +1,6 @@
 # FastAPI Practice App
 
-A full-stack practice project pairing a **FastAPI** backend (PostgreSQL + SQLAlchemy) with a **React** frontend.
+A full-stack practice project pairing a **FastAPI** backend (PostgreSQL + SQLAlchemy) with a separate **React** frontend. The API runs independently. The frontend currently targets a different CRUD route and field layout; use the API docs for reliable backend verification.
 
 ## Tech Stack
 - FastAPI, Pydantic, SQLAlchemy, psycopg2 (PostgreSQL driver)
@@ -20,6 +20,18 @@ practice/                   # Secondary practice API (users CRUD, middleware, lo
   └── models/userCreate.py
 ```
 
+## Backend request flow
+
+```mermaid
+flowchart LR
+    Client[HTTP client or Swagger UI] --> API[FastAPI router]
+    API --> Memory[In-memory product list]
+    API --> Session[SQLAlchemy session]
+    Session --> DB[(PostgreSQL)]
+```
+
+`/products` and `/product` demonstrate in-memory CRUD; changes reset with the server process. `/dbproducts` and `/dbproduct` use the database and a per-request session. Startup creates the demo product table and seeds it when empty, so use a dedicated practice database, never a production database.
+
 ## Getting Started
 
 ### Backend
@@ -32,19 +44,36 @@ practice/                   # Secondary practice API (users CRUD, middleware, lo
    ```bash
    pip install -r requirements.txt
    ```
-3. Ensure a local PostgreSQL instance is running with a `test` database, then run:
+3. Start PostgreSQL with a dedicated `test` database, and set `DATABASE_URL` in the shell that runs Uvicorn. Replace all placeholders with your own local values and do not commit the URL.
+
+   ```bash
+   export DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/test'
+   ```
+
+   In PowerShell, use `$env:DATABASE_URL = 'postgresql://USER:PASSWORD@localhost:5432/test'` instead. Then run:
    ```bash
    uvicorn main:app --reload
    ```
 
 > ⚠️ `database.py` and `practice/main.py` currently hardcode a local dev PostgreSQL URL (`postgresql://postgres:12345@localhost:5432/test`). Since it targets `localhost` only, it's low-risk, but for production move it to an environment variable (e.g. via `.env` + `python-dotenv`).
 
-### Frontend
+Open [Swagger UI](http://localhost:8000/docs), or run `curl http://localhost:8000/products`.
+
+### Frontend (separate practice UI)
 ```bash
 cd frontend
 npm install
 npm start
 ```
+
+## Verification
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+```
+
+The HTTP regression tests cover sparse and shifted product IDs. They configure SQLite in memory for app startup and do not validate PostgreSQL-specific behavior or the separate React frontend.
 
 ## Notes
 - `myenv/` and `practice/pratice/` are local virtual environments — git-ignored, not committed. Recreate them with `python -m venv` as needed.

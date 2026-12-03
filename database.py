@@ -1,6 +1,12 @@
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy import create_engine
+import os
 
-dbURL = "postgresql://postgres:12345@localhost:5432/test"
-engine = create_engine(dbURL)
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+
+database_url = os.environ.get("DATABASE_URL")
+if not database_url:
+    raise RuntimeError("Set DATABASE_URL before starting the practice API.")
+
+engine = create_engine(database_url)
 session = sessionmaker(bind=engine)
