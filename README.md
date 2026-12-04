@@ -1,50 +1,38 @@
-# FastAPI Practice App
+# FastAPI + PostgreSQL Practice Lab
 
-A full-stack practice project pairing a **FastAPI** backend (PostgreSQL + SQLAlchemy) with a **React** frontend.
+Two FastAPI exercises and a separate React product UI. Use this repository to compare in-memory and SQLAlchemy-backed persistence, then study a smaller user API with request middleware.
 
-## Tech Stack
-- FastAPI, Pydantic, SQLAlchemy, psycopg2 (PostgreSQL driver)
-- React (Create React App) frontend
-- Uvicorn ASGI server
+## Start the product API
 
-## Project Structure
-```
-main.py                # FastAPI app entry point (in-memory + DB-backed products API)
-models.py               # Pydantic schemas
-database.py              # SQLAlchemy engine/session setup
-database_models.py        # SQLAlchemy ORM models
-frontend/                  # React client (Create React App)
-practice/                   # Secondary practice API (users CRUD, middleware, logging)
-  ├── main.py
-  ├── database/userModel.py
-  └── models/userCreate.py
+1. Start a disposable local PostgreSQL instance and create a database named `test`. The API creates its tables at startup, but it does not create the database. The connection settings are currently in [database.py](database.py), not environment variables. Adjust them for your local sandbox without committing credentials.
+2. From the repository root, create a virtual environment, install the pinned requirements, and start the product app. These commands work in PowerShell without activating the environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload
 ```
 
-## Getting Started
+On macOS or Linux, use `./.venv/bin/python` in place of the Windows executable path. Open [Swagger UI](http://localhost:8000/docs) to try the endpoints.
 
-### Backend
-1. Create and activate a virtual environment:
-   ```bash
-   python -m venv myenv
-   myenv\Scripts\activate      # Windows
-   ```
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Ensure a local PostgreSQL instance is running with a `test` database, then run:
-   ```bash
-   uvicorn main:app --reload
-   ```
+| Exercise | List | Create | Read one | Update / delete |
+| --- | --- | --- | --- | --- |
+| In-memory products | `GET /products` | `POST /product` | `GET /product/{id}` | `PUT /product?id=…` and `DELETE /product?id=…` |
+| PostgreSQL products | `GET /dbproducts` | `POST /dbproduct` | `GET /dbproduct/{id}` | `PUT /dbproduct?id=…` and `DELETE /dbproduct?id=…` |
 
-> ⚠️ `database.py` and `practice/main.py` currently hardcode a local dev PostgreSQL URL (`postgresql://postgres:12345@localhost:5432/test`). Since it targets `localhost` only, it's low-risk, but for production move it to an environment variable (e.g. via `.env` + `python-dotenv`).
-
-### Frontend
-```bash
-cd frontend
-npm install
-npm start
+```mermaid
+flowchart LR
+    Client["Swagger UI or HTTP client"] --> App["Product API"]
+    App --> RAM["In-memory collection"]
+    App --> ORM["SQLAlchemy product model"]
+    ORM --> DB["Local PostgreSQL"]
 ```
 
-## Notes
-- `myenv/` and `practice/pratice/` are local virtual environments — git-ignored, not committed. Recreate them with `python -m venv` as needed.
+Start with the [product routes](main.py), then compare the [request schema](models.py) and [ORM model](database_models.py). The in-memory routes still require PostgreSQL at app startup because the app initializes tables on import.
+
+## Optional exercises
+
+- **React UI:** In a second terminal, run `cd frontend`, `npm ci`, and `npm start`. The [UI code](frontend/src/App.js) uses an API at `http://localhost:8000`. Its write calls use plural `/products` paths that do not match the current API. Use Swagger for writes until the integration is fixed.
+- **User API:** A separate [exercise](practice/main.py) covers query parameters, request logging, and user CRUD. From the repository root, run `.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir practice --port 8001` in a separate terminal. Its local database configuration is in that file; use only disposable credentials and data.
+
+This is a local practice project. Do not deploy the hardcoded database configuration or reuse the example credentials.
