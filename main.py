@@ -57,7 +57,7 @@ def getDBProducts(db: Session = Depends(getDB)):
 def getProductDetails(id: int):
     for product in products:
         if product.id == id:
-            return products[id - 1]
+            return product
 
     return "Product not found"
 

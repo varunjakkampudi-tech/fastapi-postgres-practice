@@ -4,7 +4,13 @@ Two FastAPI exercises and a separate React product UI. Use this repository to co
 
 ## Start the product API
 
-1. Start a disposable local PostgreSQL instance and create a database named `test`. The API creates its tables at startup, but it does not create the database. The connection settings are currently in [database.py](database.py), not environment variables. Adjust them for your local sandbox without committing credentials.
+1. Start a disposable local PostgreSQL instance and create a database named `test`. The API creates its tables at startup, but it does not create the database. Set `DATABASE_URL` in the shell running Uvicorn. Replace the example values with those for the local instance, and do not commit credentials.
+
+   ```powershell
+   $env:DATABASE_URL = 'postgresql://USER:PASSWORD@127.0.0.1:5432/test'
+   ```
+
+   On Bash, use `export DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/test'`.
 2. From the repository root, create a virtual environment, install the pinned requirements, and start the product app. These commands work in PowerShell without activating the environment:
 
 ```powershell
@@ -33,6 +39,17 @@ Start with the [product routes](main.py), then compare the [request schema](mode
 ## Optional exercises
 
 - **React UI:** In a second terminal, run `cd frontend`, `npm ci`, and `npm start`. The [UI code](frontend/src/App.js) uses an API at `http://localhost:8000`. Its write calls use plural `/products` paths that do not match the current API. Use Swagger for writes until the integration is fixed.
-- **User API:** A separate [exercise](practice/main.py) covers query parameters, request logging, and user CRUD. From the repository root, run `.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir practice --port 8001` in a separate terminal. Its local database configuration is in that file; use only disposable credentials and data.
+- **User API:** A separate [exercise](practice/main.py) covers query parameters, request logging, and user CRUD. From the repository root, run `.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir practice --port 8001` in a separate terminal. That separate example still has a hardcoded local database configuration. Do not deploy it or reuse its sample credentials; use disposable local credentials and data only.
 
-This is a local practice project. Do not deploy the hardcoded database configuration or reuse the example credentials.
+This repository is for local practice, not production.
+
+## Regression checks
+
+Run `python -m pip install -r requirements-dev.txt` and
+`python -m unittest discover -s tests -v` for the in-memory product ID
+regressions. Those tests use SQLite at startup. To verify the database
+routes too, use the dedicated PostgreSQL instance above and create, read,
+update, and delete a synthetic product under `/dbproduct`.
+
+This applies to the root product API only. The separate `practice/` app
+does not use this environment setting.
