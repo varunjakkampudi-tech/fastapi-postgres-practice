@@ -39,9 +39,9 @@ Start with the [product routes](main.py), then compare the [request schema](mode
 ## Optional exercises
 
 - **React UI:** In a second terminal, run `cd frontend`, `npm ci`, and `npm start`. The [UI code](frontend/src/App.js) uses an API at `http://localhost:8000`. Its write calls use plural `/products` paths that do not match the current API. Use Swagger for writes until the integration is fixed.
-- **User API:** A separate [exercise](practice/main.py) covers query parameters, request logging, and user CRUD. From the repository root, run `.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir practice --port 8001` in a separate terminal. Its local database configuration is in that file; use only disposable credentials and data.
+- **User API:** A separate [exercise](practice/main.py) covers query parameters, request logging, and user CRUD. From the repository root, run `.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir practice --port 8001` in a separate terminal. That separate example still has a hardcoded local database configuration. Do not deploy it or reuse its sample credentials; use disposable local credentials and data only.
 
-This is a local practice project. Do not deploy the hardcoded database configuration or reuse the example credentials.
+This repository is for local practice, not production.
 
 ## Regression checks
 
