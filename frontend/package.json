@@ -9,9 +9,10 @@
     "react-scripts": "5.0.1"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "node scripts/start-local.cjs",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:api": "node --test tests/products-api.test.mjs",
     "eject": "react-scripts eject"
   },
   "browserslist": {
@@ -25,6 +26,5 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
-  },
-  "proxy": "http://localhost:8000"
+  }
 }
