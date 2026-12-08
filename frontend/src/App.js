@@ -2,21 +2,22 @@ import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import "./App.css";
 import TaglineSection from "./TaglineSection";
+import { createProductsApi, productErrorMessage } from "./products-api.mjs";
 
-const api = axios.create({
-  baseURL: "http://localhost:8000",
-});
+const api = createProductsApi(axios.create({
+  baseURL: process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:8000",
+}));
 
 function App() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({
     id: "",
-    name: "",
-    description: "",
+    title: "",
     price: "",
     quantity: "",
   });
   const [editId, setEditId] = useState(null);
+  const isEditing = editId !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -47,7 +48,7 @@ function App() {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/products/");
+      const res = await api.list();
       setProducts(res.data);
       setError("");
     } catch (err) {
@@ -61,7 +62,7 @@ function App() {
     const run = async () => {
       setLoading(true);
       try {
-        const res = await api.get("/products/");
+        const res = await api.list();
         setProducts(res.data);
         setError("");
       } catch (err) {
@@ -84,15 +85,14 @@ function App() {
 
   // Derived list with filter and sorting
   const filteredProducts = useMemo(() => {
-    let filtered = products;
+    let filtered = [...products];
     
     // Apply filter
     const q = filter.trim().toLowerCase();
     if (q) {
       filtered = products.filter((p) =>
         String(p.id).includes(q) ||
-        p.name?.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q)
+        p.title.toLowerCase().includes(q)
       );
     }
     
@@ -124,7 +124,7 @@ function App() {
 
   // Reset form
   const resetForm = () => {
-    setForm({ id: "", name: "", description: "", price: "", quantity: "" });
+    setForm({ id: "", title: "", price: "", quantity: "" });
     setEditId(null);
   };
 
@@ -135,27 +135,17 @@ function App() {
     setMessage("");
     setError("");
     try {
-      if (editId) {
-        await api.put(`/products/${editId}`, {
-          ...form,
-          id: Number(form.id),
-          price: Number(form.price),
-          quantity: Number(form.quantity),
-        });
+      if (isEditing) {
+        await api.update(editId, form);
         setMessage("Product updated successfully");
       } else {
-        await api.post("/products/", {
-          ...form,
-          id: Number(form.id),
-          price: Number(form.price),
-          quantity: Number(form.quantity),
-        });
+        await api.create(form);
         setMessage("Product created successfully");
       }
       resetForm();
-      fetchProducts();
+      await fetchProducts();
     } catch (err) {
-      setError(err.response?.data?.detail || "Operation failed");
+      setError(productErrorMessage(err, "Operation failed"));
     }
     setLoading(false);
   };
@@ -164,8 +154,7 @@ function App() {
   const handleEdit = (product) => {
     setForm({
       id: product.id,
-      name: product.name,
-      description: product.description,
+      title: product.title,
       price: product.price,
       quantity: product.quantity,
     });
@@ -182,11 +171,11 @@ function App() {
     setMessage("");
     setError("");
     try {
-      await api.delete(`/products/${id}`);
+      await api.remove(id);
       setMessage("Product deleted successfully");
-      fetchProducts();
+      await fetchProducts();
     } catch (err) {
-      setError("Delete failed");
+      setError(productErrorMessage(err, "Delete failed"));
     }
     setLoading(false);
   };
@@ -214,7 +203,7 @@ function App() {
           <div className="search">
             <input
               type="text"
-              placeholder="Search by id, name or description..."
+              placeholder="Search by ID or title..."
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -223,7 +212,7 @@ function App() {
 
         <div className="content-grid">
           <div className="card form-card">
-            <h2>{editId ? "Edit Product" : "Add Product"}</h2>
+            <h2>{isEditing ? "Edit Product" : "Add Product"}</h2>
             <form onSubmit={handleSubmit} className="product-form">
               <input
                 type="number"
@@ -232,21 +221,13 @@ function App() {
                 value={form.id}
                 onChange={handleChange}
                 required
-                disabled={!!editId}
+                disabled={isEditing}
               />
               <input
                 type="text"
-                name="name"
-                placeholder="Name"
-                value={form.name}
-                onChange={handleChange}
-                required
-              />
-              <input
-                type="text"
-                name="description"
-                placeholder="Description"
-                value={form.description}
+                name="title"
+                placeholder="Title"
+                value={form.title}
                 onChange={handleChange}
                 required
               />
@@ -269,9 +250,9 @@ function App() {
               />
               <div className="form-actions">
                 <button className="btn" type="submit" disabled={loading}>
-                  {editId ? "Update" : "Add"}
+                  {isEditing ? "Update" : "Add"}
                 </button>
-                {editId && (
+                {isEditing && (
                   <button
                     className="btn btn-secondary"
                     type="button"
@@ -308,12 +289,11 @@ function App() {
                         ID
                       </th>
                       <th 
-                        className={`sortable ${sortField === 'name' ? `sort-${sortDirection}` : ''}`}
-                        onClick={() => handleSort('name')}
+                        className={`sortable ${sortField === 'title' ? `sort-${sortDirection}` : ''}`}
+                        onClick={() => handleSort('title')}
                       >
-                        Name
+                        Title
                       </th>
-                      <th>Description</th>
                       <th 
                         className={`sortable ${sortField === 'price' ? `sort-${sortDirection}` : ''}`}
                         onClick={() => handleSort('price')}
@@ -333,8 +313,7 @@ function App() {
                     {filteredProducts.map((p) => (
                       <tr key={p.id}>
                         <td>{p.id}</td>
-                        <td className="name-cell">{p.name}</td>
-                        <td className="desc-cell" title={p.description}>{p.description}</td>
+                        <td className="name-cell">{p.title}</td>
                         <td className="price-cell">${currency(p.price)}</td>
                         <td>
                           <span className="qty-badge">{p.quantity}</span>
@@ -353,7 +332,7 @@ function App() {
                     ))}
                     {filteredProducts.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="empty">
+                        <td colSpan={5} className="empty">
                           No products found.
                         </td>
                       </tr>
