@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from models import Products
 from database import session, engine
 from database_models import Products as DatabaseProduct, Base
+from psycopg2.errorcodes import UNIQUE_VIOLATION
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 app = FastAPI()
@@ -80,7 +82,7 @@ def getDBProductDetails(id: int, db: Session = Depends(getDB)):
     if dbProducts:
         return dbProducts
     
-    return "Product not found"
+    raise HTTPException(status_code=404, detail="Product not found")
 
 @app.post("/product")
 def addProduct(product: Products):
@@ -98,7 +100,13 @@ def addDBProduct(product: Products, db: Session = Depends(getDB)):
         price=product.price,
         quantity=product.quantity,
     ))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(exc.orig, "pgcode", None) == UNIQUE_VIOLATION:
+            raise HTTPException(status_code=409, detail="Product ID already exists") from exc
+        raise
     return getDBProducts(db)
 
 @app.put("/product")
@@ -114,6 +122,8 @@ def updateProduct(id: int, product: Products):
 
 @app.put("/dbproduct")
 def updateDBProduct(id: int, product: Products, db: Session = Depends(getDB)):
+    if product.id != id:
+        raise HTTPException(status_code=400, detail="Product ID cannot change")
     updated = db.query(DatabaseProduct).filter(DatabaseProduct.id == id).update({
         "title": product.title,
         "price": product.price,
@@ -123,7 +133,7 @@ def updateDBProduct(id: int, product: Products, db: Session = Depends(getDB)):
     if updated:
         return "Updated successfully"
 
-    return "Product Not Found"
+    raise HTTPException(status_code=404, detail="Product not found")
 
 @app.delete("/product")
 def deleteProduct(id: int):
@@ -143,4 +153,4 @@ def deleteDBProduct(id: int, db : Session = Depends(getDB)):
     if deleted:
         return "Deleted successfully"
 
-    return "Product Not Found"
+    raise HTTPException(status_code=404, detail="Product not found")
