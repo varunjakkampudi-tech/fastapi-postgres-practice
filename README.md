@@ -47,9 +47,27 @@ This repository is for local practice, not production.
 
 Run `python -m pip install -r requirements-dev.txt` and
 `python -m unittest discover -s tests -v` for the in-memory product ID and CRUD
-regressions (including missing and duplicate IDs). Those tests use SQLite at startup. To verify the database
-routes too, use the dedicated PostgreSQL instance above and create, read,
-update, and delete a synthetic product under `/dbproduct`.
+regressions (including missing and duplicate IDs). Those tests use SQLite at startup.
+
+The separate PostgreSQL CI job starts a disposable PostgreSQL 17 instance and
+checks persistent CRUD and the database error contract: missing IDs return
+`404`, duplicate creates return `409`, and an update with conflicting IDs
+returns `400`. To run the same tests locally, create a **disposable** loopback
+instance on a non-default port with database `catalog_ci` and role
+`catalog_test`. Point `CATALOG_TEST_POSTGRES_URL` at that instance. Generate
+a random 32-character lowercase hexadecimal test marker, set
+`CATALOG_TEST_POSTGRES_MARKER` to it, and run
+`COMMENT ON DATABASE catalog_ci IS 'fastapi-catalog-ci:<marker>';` as the
+owner of the disposable database, replacing `<marker>` with that value.
+The suite checks the database comment before importing the application.
+Then run:
+
+```bash
+python -m unittest discover -s tests -p test_db_catalog.py -v
+```
+
+Run this suite in a separate process from the in-memory tests. Do not use a
+shared, existing or production database; the suite writes synthetic rows.
 
 This applies to the root product API only. The separate `practice/` app
 does not use this environment setting.
