@@ -54,7 +54,13 @@ checks persistent CRUD and the database error contract: missing IDs return
 `404`, duplicate creates return `409`, and an update with conflicting IDs
 returns `400`. To run the same tests locally, create a **disposable** loopback
 instance on a non-default port with database `catalog_ci` and role
-`catalog_test`. Point `CATALOG_TEST_POSTGRES_URL` at that instance and run:
+`catalog_test`. Point `CATALOG_TEST_POSTGRES_URL` at that instance. Generate
+a random 32-character lowercase hexadecimal test marker, set
+`CATALOG_TEST_POSTGRES_MARKER` to it, and run
+`COMMENT ON DATABASE catalog_ci IS 'fastapi-catalog-ci:<marker>';` as the
+owner of the disposable database, replacing `<marker>` with that value.
+The suite checks the database comment before importing the application.
+Then run:
 
 ```bash
 python -m unittest discover -s tests -p test_db_catalog.py -v

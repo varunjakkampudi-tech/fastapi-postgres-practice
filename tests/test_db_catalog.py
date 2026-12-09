@@ -1,8 +1,10 @@
 import os
+import re
 import unittest
 from unittest.mock import patch
 
 import httpx
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 
@@ -15,6 +17,7 @@ class PostgreSQLCatalogTests(unittest.IsolatedAsyncioTestCase):
     def setUpClass(cls):
         url = os.environ["CATALOG_TEST_POSTGRES_URL"]
         parsed = make_url(url)
+        marker = os.getenv("CATALOG_TEST_POSTGRES_MARKER", "")
         if (
             parsed.get_backend_name() != "postgresql"
             or parsed.host not in {"localhost", "127.0.0.1", "::1"}
@@ -22,6 +25,7 @@ class PostgreSQLCatalogTests(unittest.IsolatedAsyncioTestCase):
             or parsed.username != "catalog_test"
             or parsed.port in {None, 5432}
             or parsed.query
+            or not re.fullmatch(r"[0-9a-f]{32}", marker)
         ):
             raise RuntimeError("Refusing to test against a non-dedicated PostgreSQL database.")
         with patch.dict(os.environ, {"DATABASE_URL": url}):
@@ -29,9 +33,16 @@ class PostgreSQLCatalogTests(unittest.IsolatedAsyncioTestCase):
 
             if engine.url != parsed:
                 raise RuntimeError("PostgreSQL tests must be run separately from other tests.")
+            cls.addClassCleanup(engine.dispose)
+            with engine.connect() as connection:
+                database_marker = connection.execute(text(
+                    "SELECT pg_catalog.shobj_description(oid, 'pg_database') "
+                    "FROM pg_catalog.pg_database WHERE datname = current_database()"
+                )).scalar_one()
+            if database_marker != f"fastapi-catalog-ci:{marker}":
+                raise RuntimeError("The database lacks the matching disposable-test marker.")
             from main import app
         cls.app = app
-        cls.addClassCleanup(engine.dispose)
 
     async def asyncSetUp(self):
         transport = httpx.ASGITransport(app=self.app, raise_app_exceptions=False)
