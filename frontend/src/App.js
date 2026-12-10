@@ -282,31 +282,36 @@ function App() {
                 <table className="product-table">
                   <thead>
                     <tr>
-                      <th 
-                        className={`sortable ${sortField === 'id' ? `sort-${sortDirection}` : ''}`}
-                        onClick={() => handleSort('id')}
-                      >
-                        ID
-                      </th>
-                      <th 
-                        className={`sortable ${sortField === 'title' ? `sort-${sortDirection}` : ''}`}
-                        onClick={() => handleSort('title')}
-                      >
-                        Title
-                      </th>
-                      <th 
-                        className={`sortable ${sortField === 'price' ? `sort-${sortDirection}` : ''}`}
-                        onClick={() => handleSort('price')}
-                      >
-                        Price
-                      </th>
-                      <th 
-                        className={`sortable ${sortField === 'quantity' ? `sort-${sortDirection}` : ''}`}
-                        onClick={() => handleSort('quantity')}
-                      >
-                        Quantity
-                      </th>
-                      <th>Actions</th>
+                      {[
+                        ["id", "ID"],
+                        ["title", "Title"],
+                        ["price", "Price"],
+                        ["quantity", "Quantity"],
+                      ].map(([field, label]) => {
+                        const direction = sortField === field ? sortDirection : null;
+                        const ariaSort = direction === "asc" ? "ascending" :
+                          direction === "desc" ? "descending" : undefined;
+                        return (
+                          <th
+                            key={field}
+                            scope="col"
+                            className="sortable"
+                            aria-sort={ariaSort}
+                          >
+                            <button
+                              className="sort-button"
+                              type="button"
+                              onClick={() => handleSort(field)}
+                            >
+                              {label}
+                              {direction && (
+                                <span aria-hidden="true">{direction === "asc" ? " ↑" : " ↓"}</span>
+                              )}
+                            </button>
+                          </th>
+                        );
+                      })}
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
