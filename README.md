@@ -26,15 +26,40 @@ On macOS or Linux, use `./.venv/bin/python` in place of the Windows executable p
 | In-memory products | `GET /products` | `POST /product` | `GET /product/{id}` | `PUT /product?id=…` and `DELETE /product?id=…` |
 | PostgreSQL products | `GET /dbproducts` | `POST /dbproduct` | `GET /dbproduct/{id}` | `PUT /dbproduct?id=…` and `DELETE /dbproduct?id=…` |
 
+## How a request is handled
+
 ```mermaid
 flowchart LR
-    Client["Swagger UI or HTTP client"] --> App["Product API"]
-    App --> RAM["In-memory collection"]
-    App --> ORM["SQLAlchemy product model"]
-    ORM --> DB["Local PostgreSQL"]
+    Browser["React catalog UI"] --> Client["products-api.mjs"]
+    Client --> MemoryRoutes["/products and /product"]
+    Swagger["Swagger UI or HTTP client"] --> MemoryRoutes
+    Swagger --> DBRoutes["/dbproducts and /dbproduct"]
+    MemoryRoutes --> Memory["Process-local product list protected by a lock"]
+    DBRoutes --> Session["getDB: one SQLAlchemy session per request"]
+    Session --> DB[("Disposable PostgreSQL catalog")]
+    Startup["Import main.py"] --> Init["Create tables and seed only if catalog is empty"]
+    Init --> DB
 ```
 
-Start with the [product routes](main.py), then compare the [request schema](models.py) and [ORM model](database_models.py). The in-memory routes still require PostgreSQL at app startup because the app initializes tables on import.
+- [`main.py`](main.py) defines both route families. They share the [validated request shape](models.py), but **writes do not synchronize** between the process-local list and the [database table](database_models.py).
+- [`database.py`](database.py) reads `DATABASE_URL` and configures the engine. Even if you only use the in-memory routes, importing the app still connects to the configured database to initialize its tables. That convenience is not a migration strategy.
+- A PostgreSQL create adds a row and attempts to commit. A duplicate primary key rolls back the session and returns `409`; a successful create returns the current database catalog, whereas the in-memory create returns just the new record.
+- The database list has no explicit sort; do not depend on row order. In-memory edits reset when the API process restarts; PostgreSQL edits persist as long as the local database is retained.
+
+### Compare the two stores
+
+With the product API running against a **fresh disposable** PostgreSQL catalog, run these commands in a Bash shell. Use `curl.exe` if running the equivalent calls in Windows PowerShell.
+
+```bash
+curl --fail-with-body -sS -X POST http://127.0.0.1:8000/product \
+  -H 'Content-Type: application/json' \
+  -d '{"id":101,"title":"Practice mouse","price":25,"quantity":2}'
+curl -sS -i http://127.0.0.1:8000/product/101     # 200: present in memory
+curl -sS -i http://127.0.0.1:8000/dbproduct/101   # 404: not written to PostgreSQL
+curl --fail-with-body -sS -X DELETE 'http://127.0.0.1:8000/product?id=101'
+```
+
+To practice the persistent path, repeat the same operation with `/dbproduct` and a different unused ID, then restart Uvicorn with the same `DATABASE_URL` and read it again. Delete the practice row when finished.
 
 ## Optional exercises
 
