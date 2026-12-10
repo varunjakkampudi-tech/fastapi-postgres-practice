@@ -80,23 +80,28 @@ body { margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto
   text-transform: uppercase;
   letter-spacing: 0.5px;
   position: relative;
-  cursor: pointer;
-  user-select: none;
   transition: background-color 0.2s ease;
 }
 .product-table thead th.sortable:hover {
   background: linear-gradient(135deg, rgba(240,245,255,.95), rgba(238,242,255,.9));
 }
-.product-table thead th.sort-asc::after {
-  content: ' ↑';
-  color: var(--primary-500);
-  font-weight: bold;
+.product-table thead th.sortable { padding: 0; }
+.sort-button {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
 }
-.product-table thead th.sort-desc::after {
-  content: ' ↓';
-  color: var(--primary-500);
-  font-weight: bold;
-}
+.sort-button:focus-visible { outline: 2px solid var(--primary-500); outline-offset: -2px; }
+.sort-button span { color: var(--primary-500); }
 .product-table thead th:nth-child(1) { width: 6%; } /* ID */
 .product-table thead th:nth-child(2) { width: 15%; } /* Name */
 .product-table thead th:nth-child(3) { width: 25%; } /* Description */
