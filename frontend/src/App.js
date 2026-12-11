@@ -274,11 +274,11 @@ function App() {
           <TaglineSection />
 
           <div className="card list-card">
-            <h2>Products</h2>
+            <h2 id="products-heading">Products</h2>
             {loading ? (
               <div className="loader">Loading...</div>
             ) : (
-              <div className="scroll-x">
+              <div className="scroll-x" role="region" aria-labelledby="products-heading" tabIndex={0}>
                 <table className="product-table">
                   <thead>
                     <tr>

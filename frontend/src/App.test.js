@@ -24,7 +24,11 @@ test("sort controls expose only the active direction and reorder product rows", 
 
   try {
     await act(async () => { root.render(<App />); });
-    const buttons = container.querySelectorAll("th button");
+    const productRegion = container.querySelector('[role="region"]');
+    expect(productRegion.tabIndex).toBe(0);
+    expect(container.querySelector(`#${productRegion.getAttribute("aria-labelledby")}`).textContent).toBe("Products");
+    expect(productRegion.querySelector("table")).not.toBeNull();
+    const buttons = productRegion.querySelectorAll("th button");
     expect(buttons).toHaveLength(4);
     expect(Array.from(buttons, (button) => button.type)).toEqual(Array(4).fill("button"));
     expect(headers()).toHaveLength(1);
