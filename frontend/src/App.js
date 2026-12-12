@@ -200,8 +200,10 @@ function App() {
       <div className="container">
         <div className="stats">
           <div className="chip">Total: {products.length}</div>
-          <div className="search">
+          <div className="search catalog-field">
+            <label htmlFor="catalog-search">Search products</label>
             <input
+              id="catalog-search"
               type="text"
               placeholder="Search by ID or title..."
               value={filter}
@@ -214,40 +216,52 @@ function App() {
           <div className="card form-card">
             <h2>{isEditing ? "Edit Product" : "Add Product"}</h2>
             <form onSubmit={handleSubmit} className="product-form">
-              <input
-                type="number"
-                name="id"
-                placeholder="ID"
-                value={form.id}
-                onChange={handleChange}
-                required
-                disabled={isEditing}
-              />
-              <input
-                type="text"
-                name="title"
-                placeholder="Title"
-                value={form.title}
-                onChange={handleChange}
-                required
-              />
-              <input
-                type="number"
-                name="price"
-                placeholder="Price"
-                value={form.price}
-                onChange={handleChange}
-                required
-                step="0.01"
-              />
-              <input
-                type="number"
-                name="quantity"
-                placeholder="Quantity"
-                value={form.quantity}
-                onChange={handleChange}
-                required
-              />
+              <div className="catalog-field">
+                <label htmlFor="product-id">Product ID</label>
+                <input
+                  id="product-id"
+                  type="number"
+                  name="id"
+                  value={form.id}
+                  onChange={handleChange}
+                  required
+                  disabled={isEditing}
+                />
+              </div>
+              <div className="catalog-field">
+                <label htmlFor="product-title">Title</label>
+                <input
+                  id="product-title"
+                  type="text"
+                  name="title"
+                  value={form.title}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="catalog-field">
+                <label htmlFor="product-price">Price</label>
+                <input
+                  id="product-price"
+                  type="number"
+                  name="price"
+                  value={form.price}
+                  onChange={handleChange}
+                  required
+                  step="0.01"
+                />
+              </div>
+              <div className="catalog-field">
+                <label htmlFor="product-quantity">Quantity</label>
+                <input
+                  id="product-quantity"
+                  type="number"
+                  name="quantity"
+                  value={form.quantity}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
               <div className="form-actions">
                 <button className="btn" type="submit" disabled={loading}>
                   {isEditing ? "Update" : "Add"}
