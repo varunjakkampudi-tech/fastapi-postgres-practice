@@ -53,3 +53,24 @@ test("sort controls expose only the active direction and reorder product rows", 
     globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
   }
 });
+
+test("catalog fields have visible associated labels", async () => {
+  const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+
+  try {
+    await act(async () => { root.render(<App />); });
+    const fields = Array.from(container.querySelectorAll(".search input, .product-form input"));
+    expect(fields).toHaveLength(5);
+    expect(fields.map((field) => Array.from(field.labels, (label) => label.textContent)))
+      .toEqual([["Search products"], ["Product ID"], ["Title"], ["Price"], ["Quantity"]]);
+    expect(fields.every((field) => field.labels[0].control === field)).toBe(true);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  }
+});
