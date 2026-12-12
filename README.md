@@ -74,6 +74,19 @@ Run `python -m pip install -r requirements-dev.txt` and
 `python -m unittest discover -s tests -v` for the in-memory product ID and CRUD
 regressions (including missing and duplicate IDs). Those tests use SQLite at startup.
 
+To verify persistence across an API process restart without setting up PostgreSQL,
+run this local smoke test from the repository root after installing the dev requirements:
+
+```bash
+python -m unittest discover -s tests -p test_catalog_restart.py -v
+```
+
+The smoke test runs two successive Uvicorn processes on automatically assigned
+loopback ports, using a fresh temporary SQLite file instead of any configured
+database. It proves that the memory-only row disappears after restart while
+the SQL-backed row remains. This does not verify PostgreSQL-specific SQL or
+duplicate-key handling; use the PostgreSQL contract job for that evidence.
+
 The separate PostgreSQL CI job starts a disposable PostgreSQL 17 instance and
 checks persistent CRUD and the database error contract: missing IDs return
 `404`, duplicate creates return `409`, and an update with conflicting IDs
