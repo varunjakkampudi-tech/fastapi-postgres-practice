@@ -84,3 +84,33 @@ class CatalogRestartTests(unittest.TestCase):
             with serve_catalog(directory, database_url, run=2) as base:
                 self.assertEqual(call(base, "/product/501")[0], 404)
                 self.assertEqual(call(base, "/dbproduct/502"), (200, database))
+
+    def test_both_catalogs_reject_invalid_fields_before_writing(self):
+        with tempfile.TemporaryDirectory(prefix="catalog-fields-") as temp:
+            directory = Path(temp)
+            database_url = f"sqlite:///{(directory / 'catalog.sqlite3').as_posix()}"
+            with serve_catalog(directory, database_url, run=1) as base:
+                for path in ("/product", "/dbproduct"):
+                    status, original = call(base, f"{path}/1")
+                    self.assertEqual(status, 200)
+                    for field, value in (("title", "  "), ("price", -1), ("quantity", -1)):
+                        with self.subTest(path=path, field=field):
+                            code, error = call(
+                                base, f"{path}?id=1", "PUT", {**original, field: value}
+                            )
+                            self.assertEqual(code, 422)
+                            self.assertEqual(error["detail"][0]["loc"], ["body", field])
+                            self.assertEqual(call(base, f"{path}/1"), (200, original))
+                            code, error = call(
+                                base, path, "POST", {**original, "id": 901, field: value}
+                            )
+                            self.assertEqual(code, 422)
+                            self.assertEqual(error["detail"][0]["loc"], ["body", field])
+                            self.assertEqual(call(base, f"{path}/901")[0], 404)
+
+                    # Zero is valid for free items and out-of-stock products.
+                    updated = {**original, "title": "  Lamp  ", "price": 0, "quantity": 0}
+                    self.assertEqual(call(base, f"{path}?id=1", "PUT", updated)[0], 200)
+                    self.assertEqual(
+                        call(base, f"{path}/1"), (200, {**updated, "title": "Lamp"})
+                    )
