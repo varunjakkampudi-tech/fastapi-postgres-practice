@@ -4,14 +4,26 @@ import App from "./App";
 
 jest.mock("axios", () => ({
   create: () => ({
-    get: async () => ({
-      data: [
-        { id: 1, title: "Zebra stand", price: 10, quantity: 2 },
-        { id: 2, title: "Adapter", price: 20, quantity: 3 },
-      ],
-    }),
+    get: async () => ({ data: [...mockCatalog] }),
+    delete: (...args) => mockRemove(...args),
   }),
 }));
+
+const mockCatalog = [];
+const mockRemove = jest.fn();
+const fixture = [
+  { id: 1, title: "Zebra stand", price: 10, quantity: 2 },
+  { id: 2, title: "Adapter", price: 20, quantity: 3 },
+];
+
+beforeEach(() => {
+  mockCatalog.splice(0, mockCatalog.length, ...fixture);
+  mockRemove.mockReset();
+  mockRemove.mockImplementation(async (_url, { params: { id } }) => {
+    const index = mockCatalog.findIndex((product) => product.id === id);
+    if (index !== -1) mockCatalog.splice(index, 1);
+  });
+});
 
 test("sort controls expose only the active direction and reorder product rows", async () => {
   const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
@@ -71,6 +83,48 @@ test("catalog fields have visible associated labels", async () => {
   } finally {
     act(() => root.unmount());
     container.remove();
+    globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  }
+});
+
+test("a successful delete closes only the matching editor; a failed delete keeps it open", async () => {
+  const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const button = (id, action) => [...container.querySelectorAll("tbody tr")]
+    .find((row) => row.cells[0].textContent === String(id))
+    .querySelector(`.btn-${action}`);
+  const editor = () => container.querySelector(".form-card h2").textContent;
+  const title = () => container.querySelector("#product-title").value;
+
+  try {
+    await act(async () => { root.render(<App />); });
+    act(() => button(1, "edit").click());
+    expect(editor()).toBe("Edit Product");
+
+    await act(async () => { button(2, "delete").click(); });
+    expect(editor()).toBe("Edit Product");
+    expect(title()).toBe("Zebra stand");
+
+    mockRemove.mockRejectedValueOnce(new Error("Request failed"));
+    await act(async () => { button(1, "delete").click(); });
+    expect(container.querySelector(".error-msg").textContent).toBe("Delete failed");
+    expect(editor()).toBe("Edit Product");
+    expect(title()).toBe("Zebra stand");
+
+    await act(async () => { button(1, "delete").click(); });
+    expect(container.querySelector(".success-msg").textContent).toBe("Product deleted successfully");
+    expect(editor()).toBe("Add Product");
+    expect(title()).toBe("");
+    expect(container.querySelector("#product-id").disabled).toBe(false);
+    expect(mockRemove.mock.calls.map((call) => call[1].params.id)).toEqual([2, 1, 1]);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    confirm.mockRestore();
     globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
   }
 });
