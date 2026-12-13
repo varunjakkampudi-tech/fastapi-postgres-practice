@@ -8,15 +8,14 @@ const api = createProductsApi(axios.create({
   baseURL: process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:8000",
 }));
 
+const emptyEditor = () => ({
+  editId: null,
+  form: { id: "", title: "", price: "", quantity: "" },
+});
+
 function App() {
   const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({
-    id: "",
-    title: "",
-    price: "",
-    quantity: "",
-  });
-  const [editId, setEditId] = useState(null);
+  const [{ form, editId }, setEditor] = useState(emptyEditor);
   const isEditing = editId !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -119,13 +118,13 @@ function App() {
 
   // Handle form input
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setEditor((editor) => ({ ...editor, form: { ...editor.form, [name]: value } }));
   };
 
   // Reset form
   const resetForm = () => {
-    setForm({ id: "", title: "", price: "", quantity: "" });
-    setEditId(null);
+    setEditor(emptyEditor());
   };
 
   // Create or update product
@@ -152,13 +151,15 @@ function App() {
 
   // Edit product
   const handleEdit = (product) => {
-    setForm({
-      id: product.id,
-      title: product.title,
-      price: product.price,
-      quantity: product.quantity,
+    setEditor({
+      editId: product.id,
+      form: {
+        id: product.id,
+        title: product.title,
+        price: product.price,
+        quantity: product.quantity,
+      },
     });
-    setEditId(product.id);
     setMessage("");
     setError("");
   };
@@ -172,6 +173,7 @@ function App() {
     setError("");
     try {
       await api.remove(id);
+      setEditor((editor) => editor.editId === id ? emptyEditor() : editor);
       setMessage("Product deleted successfully");
       await fetchProducts();
     } catch (err) {
