@@ -102,6 +102,12 @@ test("a successful delete closes only the matching editor; a failed delete keeps
 
   try {
     await act(async () => { root.render(<App />); });
+    const status = container.querySelector('[role="status"]');
+    const alert = container.querySelector('[role="alert"]');
+    expect(status).not.toBeNull();
+    expect(alert).not.toBeNull();
+    expect(status.textContent).toBe("");
+    expect(alert.textContent).toBe("");
     act(() => button(1, "edit").click());
     expect(editor()).toBe("Edit Product");
 
@@ -111,12 +117,16 @@ test("a successful delete closes only the matching editor; a failed delete keeps
 
     mockRemove.mockRejectedValueOnce(new Error("Request failed"));
     await act(async () => { button(1, "delete").click(); });
-    expect(container.querySelector(".error-msg").textContent).toBe("Delete failed");
+    expect(container.querySelector(".error-msg")).toBe(alert);
+    expect(alert.textContent).toBe("Delete failed");
+    expect(status.textContent).toBe("");
     expect(editor()).toBe("Edit Product");
     expect(title()).toBe("Zebra stand");
 
     await act(async () => { button(1, "delete").click(); });
-    expect(container.querySelector(".success-msg").textContent).toBe("Product deleted successfully");
+    expect(container.querySelector(".success-msg")).toBe(status);
+    expect(status.textContent).toBe("Product deleted successfully");
+    expect(alert.textContent).toBe("");
     expect(editor()).toBe("Add Product");
     expect(title()).toBe("");
     expect(container.querySelector("#product-id").disabled).toBe(false);

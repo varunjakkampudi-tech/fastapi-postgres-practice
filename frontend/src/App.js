@@ -283,8 +283,12 @@ function App() {
                 )}
               </div>
             </form>
-            {message && <div className="success-msg">{message}</div>}
-            {error && <div className="error-msg">{error}</div>}
+            <div role="status" aria-atomic="true" className={message ? "success-msg" : undefined}>
+              {message}
+            </div>
+            <div role="alert" aria-atomic="true" className={error ? "error-msg" : undefined}>
+              {error}
+            </div>
           </div>
           
           <TaglineSection />
