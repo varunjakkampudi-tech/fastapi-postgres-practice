@@ -80,3 +80,28 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             "http://127.0.0.1:3000",
         )
         self.assertIn("PUT", response.headers["access-control-allow-methods"])
+
+    async def test_product_integers_match_postgres_column_bounds(self):
+        smallest = {"id": -2_147_483_648, "title": "Bounded", "price": 1, "quantity": 0}
+        largest = {**smallest, "id": 2_147_483_647, "quantity": 2_147_483_647}
+        for product in (smallest, largest):
+            with self.subTest(accepted=product):
+                response = await self.client.post("/product", json=product)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), product)
+        for invalid in (
+            {**smallest, "id": -2_147_483_649},
+            {**largest, "id": 2_147_483_648},
+            {**largest, "quantity": 2_147_483_648},
+        ):
+            with self.subTest(rejected=invalid):
+                created = await self.client.post("/dbproduct", json=invalid)
+                in_memory = await self.client.post("/product", json=invalid)
+                updated = await self.client.put(
+                    "/product", params={"id": largest["id"]}, json=invalid
+                )
+                field = "id" if invalid["id"] != largest["id"] else "quantity"
+                for response in (in_memory, updated, created):
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json()["detail"][0]["loc"], ["body", field])
+        self.assertEqual((await self.client.get(f"/product/{largest['id']}")).json(), largest)

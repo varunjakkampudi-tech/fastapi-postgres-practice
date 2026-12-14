@@ -43,7 +43,7 @@ flowchart LR
 
 - [`main.py`](main.py) defines both route families. They share the [validated request shape](models.py), but **writes do not synchronize** between the process-local list and the [database table](database_models.py).
 - [`database.py`](database.py) reads `DATABASE_URL` and configures the engine. Even if you only use the in-memory routes, importing the app still connects to the configured database to initialize its tables. That convenience is not a migration strategy.
-- Both product APIs trim outer whitespace from titles and reject blank titles, negative prices, and negative quantities as field-level `422` errors before writing. Price and quantity can be zero. This is a request-model rule, not a database constraint or a cleanup of previously saved rows.
+- Both product APIs trim outer whitespace from titles and reject blank titles, negative prices, and negative quantities as field-level `422` errors before writing. Price and quantity can be zero. Product IDs must fit PostgreSQL’s signed 32-bit `INTEGER` range (−2,147,483,648 to 2,147,483,647); quantities cannot exceed 2,147,483,647. Both product APIs reject out-of-range body values with `422`. This is a request-model rule, not a database constraint or a cleanup of previously saved rows.
 - A PostgreSQL create adds a row and attempts to commit. A duplicate primary key rolls back the session and returns `409`; a successful create returns the current database catalog, whereas the in-memory create returns just the new record.
 - The database list has no explicit sort; do not depend on row order. In-memory edits reset when the API process restarts; PostgreSQL edits persist as long as the local database is retained.
 
