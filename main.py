@@ -4,8 +4,9 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from models import Products
 from database import session, engine
-from database_models import Products as DatabaseProduct, Base
+from database_models import Products as DatabaseProduct
 from psycopg2.errorcodes import UNIQUE_VIOLATION
+from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,23 +27,15 @@ products_lock = Lock()
 
 
 def initDB():
-    Base.metadata.create_all(bind=engine)
-    db = session()
+    table = DatabaseProduct.__table__
+    with engine.begin() as connection:
+        # An existing table may be intentionally empty after user deletions.
+        if inspect(connection).has_table(table.name, schema=table.schema):
+            return
 
-    count = db.query(DatabaseProduct).count()
+        table.create(connection)
+        connection.execute(table.insert(), [product.model_dump() for product in products])
 
-    if (count == 0):
-        for product in products:
-            db.add(DatabaseProduct(
-                id=product.id,
-                title=product.title,
-                price=product.price,
-                quantity=product.quantity,
-            ))
-
-    
-    db.commit()
-    db.close()
 
 initDB()
 

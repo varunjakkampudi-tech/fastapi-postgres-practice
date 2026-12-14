@@ -85,6 +85,22 @@ class CatalogRestartTests(unittest.TestCase):
                 self.assertEqual(call(base, "/product/501")[0], 404)
                 self.assertEqual(call(base, "/dbproduct/502"), (200, database))
 
+    def test_empty_persistent_catalog_stays_empty_across_process_restart(self):
+        with tempfile.TemporaryDirectory(prefix="catalog-empty-") as temp:
+            directory = Path(temp)
+            database_url = f"sqlite:///{(directory / 'catalog.sqlite3').as_posix()}"
+            with serve_catalog(directory, database_url, run=1) as base:
+                status, seeded = call(base, "/dbproducts")
+                self.assertEqual(status, 200)
+                self.assertCountEqual([item["id"] for item in seeded], [1, 2, 3])
+                for item in seeded:
+                    self.assertEqual(call(base, f"/dbproduct?id={item['id']}", "DELETE")[0], 200)
+                self.assertEqual(call(base, "/dbproducts"), (200, []))
+
+            with serve_catalog(directory, database_url, run=2) as base:
+                self.assertEqual(call(base, "/dbproducts"), (200, []))
+                self.assertEqual(call(base, "/product/1")[0], 200)
+
     def test_both_catalogs_reject_invalid_fields_before_writing(self):
         with tempfile.TemporaryDirectory(prefix="catalog-fields-") as temp:
             directory = Path(temp)
