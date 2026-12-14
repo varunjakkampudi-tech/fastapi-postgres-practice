@@ -4,12 +4,13 @@ import App from "./App";
 
 jest.mock("axios", () => ({
   create: () => ({
-    get: async () => ({ data: [...mockCatalog] }),
+    get: (...args) => mockList(...args),
     delete: (...args) => mockRemove(...args),
   }),
 }));
 
 const mockCatalog = [];
+const mockList = jest.fn();
 const mockRemove = jest.fn();
 const fixture = [
   { id: 1, title: "Zebra stand", price: 10, quantity: 2 },
@@ -17,6 +18,7 @@ const fixture = [
 ];
 
 beforeEach(() => {
+  mockList.mockReset().mockImplementation(async () => ({ data: [...mockCatalog] }));
   mockCatalog.splice(0, mockCatalog.length, ...fixture);
   mockRemove.mockReset();
   mockRemove.mockImplementation(async (_url, { params: { id } }) => {
@@ -135,6 +137,33 @@ test("a successful delete closes only the matching editor; a failed delete keeps
     act(() => root.unmount());
     container.remove();
     confirm.mockRestore();
+    globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  }
+});
+
+test("an unavailable catalog is not empty, and Refresh can recover to an empty catalog", async () => {
+  const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  mockList.mockRejectedValueOnce(new Error("Unavailable")).mockResolvedValueOnce({ data: [] });
+
+  try {
+    await act(async () => { root.render(<App />); });
+    expect(container.querySelector('[role="alert"]').textContent).toBe("Failed to fetch products");
+    expect(container.querySelector(".list-card").textContent).toContain("Product list unavailable");
+    expect(container.querySelector(".stats").textContent).not.toContain("Total: 0");
+    expect(container.querySelector("table")).toBeNull();
+
+    await act(async () => { container.querySelector(".top-actions button").click(); });
+    expect(container.querySelector('[role="alert"]').textContent).toBe("");
+    expect(container.querySelector("table").textContent).toContain("No products found.");
+    expect(container.querySelector(".stats").textContent).toContain("Total: 0");
+    expect(mockList).toHaveBeenCalledTimes(2);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
     globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
   }
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import "./App.css";
 import TaglineSection from "./TaglineSection";
@@ -14,12 +14,12 @@ const emptyEditor = () => ({
 });
 
 function App() {
-  const [products, setProducts] = useState([]);
+  const [loadedProducts, setProducts] = useState(null);
   const [{ form, editId }, setEditor] = useState(emptyEditor);
   const isEditing = editId !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
   const [sortField, setSortField] = useState("id");
   const [sortDirection, setSortDirection] = useState("asc");
@@ -43,8 +43,7 @@ function App() {
     }
   }, [error]);
 
-  // Fetch all products
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.list();
@@ -52,25 +51,14 @@ function App() {
       setError("");
     } catch (err) {
       setError("Failed to fetch products");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    // Inline initial fetch to avoid referencing external deps
-    const run = async () => {
-      setLoading(true);
-      try {
-        const res = await api.list();
-        setProducts(res.data);
-        setError("");
-      } catch (err) {
-        setError("Failed to fetch products");
-      }
-      setLoading(false);
-    };
-    run();
-  }, []);
+    fetchProducts();
+  }, [fetchProducts]);
 
   // Handle sorting
   const handleSort = (field) => {
@@ -84,6 +72,7 @@ function App() {
 
   // Derived list with filter and sorting
   const filteredProducts = useMemo(() => {
+    const products = loadedProducts ?? [];
     let filtered = [...products];
     
     // Apply filter
@@ -114,7 +103,7 @@ function App() {
       if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
-  }, [products, filter, sortField, sortDirection]);
+  }, [loadedProducts, filter, sortField, sortDirection]);
 
   // Handle form input
   const handleChange = (e) => {
@@ -201,7 +190,7 @@ function App() {
 
       <div className="container">
         <div className="stats">
-          <div className="chip">Total: {products.length}</div>
+          <div className="chip">Total: {loadedProducts?.length ?? "—"}</div>
           <div className="search catalog-field">
             <label htmlFor="catalog-search">Search products</label>
             <input
@@ -297,6 +286,8 @@ function App() {
             <h2 id="products-heading">Products</h2>
             {loading ? (
               <div className="loader">Loading...</div>
+            ) : loadedProducts === null ? (
+              <p>Product list unavailable. Use Refresh to try again.</p>
             ) : (
               <div className="scroll-x" role="region" aria-labelledby="products-heading" tabIndex={0}>
                 <table className="product-table">
